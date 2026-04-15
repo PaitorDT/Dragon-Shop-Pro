@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dragon Shop PRO</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  background: radial-gradient(circle, #020617, #000);
+  color: white;
+}
+
+header {
+  text-align: center;
+  padding: 20px;
+}
+
+h1 {
+  color: #38bdf8;
+}
+
+.subtexto { color: #94a3b8; }
+
+.btn-carrito {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: #22c55e;
+  padding: 10px 15px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.buscador {
+  text-align: center;
+  margin: 20px;
+}
+
+.buscador input {
+  padding: 10px;
+  width: 60%;
+  border-radius: 20px;
+  border: none;
+}
+
+.reseñas {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.producto {
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 1px solid #38bdf8;
+  border-radius: 15px;
+  padding: 15px;
+  margin: 15px;
+  width: 230px;
+  text-align: center;
+}
+
+button {
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+}
+
+.agregar { background: #22c55e; color: white; }
+.eliminar { background: red; color: white; }
+.restar { background: orange; }
+
+.carrito {
+  position: fixed;
+  right: -320px;
+  top: 0;
+  width: 300px;
+  height: 100%;
+  background: rgba(2,6,23,0.98);
+  padding: 20px;
+  transition: 0.3s;
+}
+
+.carrito.activo { right: 0; }
+
+.whatsapp {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #25D366;
+  padding: 15px;
+  border-radius: 50%;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🐉 Dragon Shop PRO</h1>
+  <p class="subtexto">Entrega rápida ⚡ | Atención inmediata 💬</p>
+  <p style="color:#22c55e;">🟢 Disponible ahora</p>
+</header>
+
+<div class="reseñas">
+⭐⭐⭐⭐⭐ +100 clientes satisfechos  
+<p>"Entrega rápida 🔥" - Luis</p>
+<p>"Muy confiable 💯" - Andrea</p>
+</div>
+
+<div class="btn-carrito" onclick="toggleCarrito()">🛒</div>
+
+<div class="buscador">
+  <input type="text" id="buscar" placeholder="Buscar dragón...">
+</div>
+
+<div class="container" id="productos"></div>
+
+<div class="carrito">
+  <h2>🛒 Carrito (<span id="contador">0</span>)</h2>
+  <ul id="lista"></ul>
+  <h3>Total: S/ <span id="total">0</span></h3>
+
+  <h3>💜 Yape</h3>
+  <p>905965953</p>
+
+  <button onclick="vaciarCarrito()">Vaciar</button>
+  <button onclick="comprar()">Comprar ahora 🚀</button>
+</div>
+
+<a class="whatsapp" href="https://wa.me/51905965953" target="_blank">💬</a>
+
+<script>
+let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
+let total = 0;
+
+// DRAGONES
+let dragones = [
+{name:"Cloro Critico", precio:1, stock:5},
+{name:"Hielo", precio:2.5, stock:4},
+{name:"Tierra", precio:3, stock:6},
+{name:"Eléctrico", precio:2.8, stock:3},
+{name:"Metal", precio:3.5, stock:2},
+{name:"Natura", precio:2.2, stock:5},
+{name:"Oscuro", precio:3.2, stock:4},
+{name:"Luz", precio:2.7, stock:6},
+{name:"Guerra", precio:3.8, stock:3},
+{name:"Legendario", precio:5, stock:2},
+{name:"Puro", precio:4, stock:3},
+{name:"Primal", precio:4.5, stock:2},
+{name:"Viento", precio:2.3, stock:5},
+{name:"Mar", precio:2.6, stock:4},
+{name:"Magia", precio:3.1, stock:3}
+];
+
+// RECUPERAR STOCK
+let stockGuardado = JSON.parse(localStorage.getItem("stockDragones"));
+if(stockGuardado){
+  let nombresActuales = dragones.map(d => d.name);
+  let nombresGuardados = stockGuardado.map(d => d.name);
+
+  let iguales = JSON.stringify(nombresActuales) === JSON.stringify(nombresGuardados);
+
+  if(iguales){
+    dragones = stockGuardado;
+  }
+}
+let opciones = [
+{texto:"105 Orbes", multi:1},
+{texto:"205 Orbes", multi:1.5},
+{texto:"500 Orbes", multi:2}
+];
+
+// UI
+function generarProductos(lista){
+  let contenedor = document.getElementById("productos");
+  contenedor.innerHTML = "";
+
+  lista.forEach((dragon) => {
+    let opcionesHTML = "";
+    opciones.forEach(op => {
+      opcionesHTML += `<option value="${op.multi}">${op.texto}</option>`;
+    });
+
+    contenedor.innerHTML += `
+      <div class="producto">
+        <h3>${dragon.name}</h3>
+        <p style="color:#f87171;">Stock: ${dragon.stock}</p>
+
+        <select id="s-${dragon.name}">
+          ${opcionesHTML}
+        </select>
+
+        <button class="agregar"
+          ${dragon.stock <= 0 ? "disabled" : ""}
+          onclick="agregar('${dragon.name}', ${dragon.precio})">
+          ${dragon.stock <= 0 ? "Agotado ❌" : "Agregar"}
+        </button>
+      </div>
+    `;
+  });
+}
+
+generarProductos(dragones);
+
+// BUSCADOR
+document.getElementById("buscar").addEventListener("input", e => {
+  let t = e.target.value.toLowerCase();
+  generarProductos(dragones.filter(d => d.name.toLowerCase().includes(t)));
+});
+
+// MENSAJE BONITO
+function mostrarMensaje(texto){
+  let msg = document.createElement("div");
+  msg.innerText = texto;
+  msg.style.position = "fixed";
+  msg.style.bottom = "20px";
+  msg.style.left = "20px";
+  msg.style.background = "#22c55e";
+  msg.style.padding = "10px";
+  msg.style.borderRadius = "10px";
+  document.body.appendChild(msg);
+  setTimeout(()=> msg.remove(), 2000);
+}
+
+// AGREGAR
+function agregar(nombre, base){
+  let dragon = dragones.find(d => d.name === nombre);
+
+  if(dragon.stock <= 0){
+    mostrarMensaje("Sin stock 😢");
+    return;
+  }
+
+  let s = document.getElementById("s-" + nombre);
+  let multi = parseFloat(s.value);
+  let texto = s.options[s.selectedIndex].text;
+
+  let item = carrito.find(x => x.nombre===nombre && x.opcion===texto);
+
+  if(item) item.cantidad++;
+  else carrito.push({nombre, cantidad:1, precio:base*multi, opcion:texto});
+
+  dragon.stock--;
+
+  localStorage.setItem("stockDragones", JSON.stringify(dragones));
+
+  mostrarMensaje("Añadido 🐉");
+  guardar();
+  generarProductos(dragones);
+}
+
+// RESTAR
+function restar(i){
+  let item = carrito[i];
+  let dragon = dragones.find(d => d.name === item.nombre);
+
+  if(item.cantidad > 1){
+    item.cantidad--;
+    dragon.stock++;
+  } else {
+    eliminar(i);
+    return;
+  }
+
+  localStorage.setItem("stockDragones", JSON.stringify(dragones));
+  guardar();
+  generarProductos(dragones);
+}
+
+// ELIMINAR
+function eliminar(i){
+  let item = carrito[i];
+  let dragon = dragones.find(d => d.name === item.nombre);
+  if(dragon) dragon.stock += item.cantidad;
+
+  carrito.splice(i,1);
+
+  localStorage.setItem("stockDragones", JSON.stringify(dragones));
+  guardar();
+  generarProductos(dragones);
+}
+
+function vaciarCarrito(){
+  carrito.forEach(item=>{
+    let dragon = dragones.find(d => d.name === item.nombre);
+    if(dragon) dragon.stock += item.cantidad;
+  });
+
+  carrito = [];
+  guardar();
+  generarProductos(dragones);
+}
+
+// GUARDAR
+function guardar(){
+  localStorage.setItem("carrito", JSON.stringify(carrito));
+  actualizar();
+}
+
+// ACTUALIZAR
+function actualizar(){
+  let lista = document.getElementById("lista");
+  lista.innerHTML="";
+  total=0;
+
+  carrito.forEach((item,i)=>{
+    total+=item.precio*item.cantidad;
+    lista.innerHTML+=`
+      <li>${item.nombre} x${item.cantidad}
+      <button onclick="restar(${i})">➖</button>
+      <button onclick="eliminar(${i})">❌</button></li>`;
+  });
+
+  document.getElementById("total").innerText=total.toFixed(2);
+  document.getElementById("contador").innerText=carrito.length;
+}
+
+actualizar();
+
+function toggleCarrito(){
+  document.querySelector(".carrito").classList.toggle("activo");
+}
+
+// COMPRAR
+function comprar(){
+  if(carrito.length===0){
+    mostrarMensaje("Carrito vacío 😢");
+    return;
+  }
+
+  let msg="Hola, quiero comprar:%0A";
+  carrito.forEach(i=>{
+    msg+=`${i.nombre} x${i.cantidad}%0A`;
+  });
+
+  msg+=`Total S/ ${total}%0AEstoy listo para pagar 💸`;
+
+  window.open("https://wa.me/51905965953?text="+msg);
+}
+</script>
+
+</body>
+</html>
